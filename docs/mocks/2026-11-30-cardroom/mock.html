@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bench — Cardroom</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --canvas:#fff;
+  --ink1:rgba(0,0,0,.92);
+  --ink2:rgba(0,0,0,.64);
+  --ink3:rgba(0,0,0,.56);
+  --ink4:rgba(0,0,0,.44);
+  --line:rgba(0,0,0,.10);
+  --line2:rgba(0,0,0,.18);
+  --hover:rgba(0,0,0,.05);
+  --press:rgba(0,0,0,.09);
+  --r:6px;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--canvas);color:var(--ink1);font:400 14px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible{outline:2px solid var(--ink1);outline-offset:2px}
+:disabled{cursor:not-allowed}
+.app{display:grid;grid-template-rows:52px minmax(0,1fr) 38px;height:100vh;min-height:700px}
+
+.masthead{display:flex;align-items:center;gap:16px;padding:0 24px;border-bottom:1px solid var(--line)}
+.brand{font-size:14px;font-weight:600;letter-spacing:-.01em}
+.mast-sep{width:1px;height:16px;background:var(--line2)}
+.deck-name{font-size:13px;color:var(--ink2)}
+.mast-right{margin-left:auto;display:flex;align-items:center;gap:20px}
+.budget-read{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--ink3);white-space:nowrap}
+.budget-read strong{font-weight:500;color:var(--ink1);font-variant-numeric:tabular-nums}
+.sq{width:7px;height:7px;border:1px solid var(--line2);border-radius:2px;display:inline-block}
+.sq.on{background:var(--ink1);border-color:var(--ink1)}
+.sq-row{display:flex;gap:3px}
+
+.main{display:grid;grid-template-columns:320px minmax(0,1fr) 200px;min-height:0}
+.rail-left{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.rail-right{border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.work{min-width:0;display:flex;flex-direction:column;min-height:0;overflow:auto}
+
+.rail-head{display:flex;align-items:center;gap:8px;padding:16px 20px 12px}
+.rail-title{font-size:12px;font-weight:500}
+.rail-count{font-size:11px;color:var(--ink4);margin-left:auto;font-variant-numeric:tabular-nums}
+.rail-body{padding:0 20px 16px;overflow:auto;min-height:0}
+
+.drop{display:flex;align-items:flex-start;gap:10px;width:100%;padding:14px;border:1px dashed var(--line2);border-radius:var(--r);text-align:left;margin-bottom:8px;transition:background 120ms ease}
+.drop:hover{background:var(--hover)}
+.drop-ico{flex:none;margin-top:1px}
+.drop > span{display:block}
+.drop-main{font-size:13px;font-weight:500;display:block}
+.drop-sub{font-size:11px;color:var(--ink4);margin-top:2px;display:block}
+.add-src{display:flex;align-items:center;gap:6px;height:30px;font-size:12px;font-weight:500;color:var(--ink2);padding:0 2px}
+.add-src:hover{color:var(--ink1)}
+.add-src:disabled{color:var(--ink4)}
+
+.src-list{margin-top:14px;display:flex;flex-direction:column}
+.src-row{border-top:1px solid var(--line);padding:11px 8px 11px 12px;margin:0 -8px;border-radius:var(--r);position:relative;transition:background 120ms ease}
+.src-row:hover{background:var(--hover)}
+.src-row.sel{background:var(--press)}
+.src-row.sel:before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:2px;background:var(--ink1);border-radius:2px}
+.src-top{display:flex;align-items:baseline;gap:8px}
+.src-type{font-size:10px;font-weight:500;color:var(--ink4);width:34px;flex:none}
+.src-name{font-size:13px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.src-meta{font-size:11px;color:var(--ink4);margin:3px 0 0 42px}
+.frags{display:flex;flex-wrap:wrap;gap:5px;margin:9px 0 0 42px}
+.frag{font-size:11px;color:var(--ink2);border:1px solid var(--line);border-radius:4px;padding:3px 7px;transition:background 120ms ease}
+.frag:hover{background:var(--hover);color:var(--ink1)}
+.remove-src{font-size:11px;color:var(--ink4);margin:8px 0 0 42px}
+.remove-src:hover{color:var(--ink1)}
+.rail-foot{margin-top:auto;padding:14px 20px;border-top:1px solid var(--line);font-size:11px;color:var(--ink4)}
+
+.work-head{display:flex;align-items:center;gap:12px;padding:16px 28px 12px}
+.work-title{font-size:12px;font-weight:500}
+.work-sub{font-size:11px;color:var(--ink4)}
+.flip-btn{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:500;color:var(--ink2);height:28px;padding:0 4px}
+.flip-btn:hover{color:var(--ink1)}
+.stage{perspective:1200px;padding:4px 28px 0}
+.card{position:relative;width:100%;max-width:640px;height:300px;margin:0 auto;transform-style:preserve-3d;transition:transform 240ms cubic-bezier(.2,.7,.2,1)}
+.card.is-flipped{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;background:#fff;border:1px solid var(--line2);border-radius:var(--r);padding:18px 20px;display:flex;flex-direction:column}
+.face-back{transform:rotateY(180deg)}
+.face-top{display:flex;align-items:center;gap:8px;font-size:10px;font-weight:500;color:var(--ink4)}
+.face-top .rung-tags{margin-left:auto;display:flex;gap:4px}
+.rung-tag{font-size:9px;font-weight:500;color:var(--ink3);border:1px solid var(--line);border-radius:3px;padding:1px 5px}
+.prompt{font-size:20px;font-weight:500;line-height:1.24;letter-spacing:-.015em;margin:26px 0 0}
+.prompt.empty,.answer.empty,.clue.empty{color:var(--ink4);border-bottom:1px dashed var(--line2);align-self:flex-start}
+.face-mid{margin-top:auto;display:flex;align-items:flex-end;gap:12px}
+.face-thumb{width:76px;height:52px;border:1px solid var(--line);border-radius:4px;overflow:hidden;flex:none}
+.face-thumb svg{width:100%;height:100%;display:block}
+.face-thumb-cap{font-size:11px;color:var(--ink4);padding-bottom:2px}
+.face-rule{height:1px;background:var(--line);margin:14px 0 0}
+.answer{font-size:16px;font-weight:500;line-height:1.35;margin:14px 0 0}
+.clue{font-size:12px;color:var(--ink2);margin:8px 0 0}
+.face-src{font-size:11px;color:var(--ink4);margin-top:auto}
+.face-front .face-src{margin-top:8px}
+
+.build{padding:18px 28px 0}
+.build-label{font-size:11px;color:var(--ink4);margin-bottom:8px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tab{display:flex;align-items:center;gap:6px;height:30px;padding:0 11px;border:1px solid var(--line);border-radius:var(--r);font-size:12px;font-weight:500;color:var(--ink2);transition:background 120ms ease,color 120ms ease}
+.tab:hover{background:var(--hover);color:var(--ink1)}
+.tab.on{background:var(--press);border-color:transparent;color:var(--ink1)}
+.tab .plus{font-size:14px;line-height:1;color:var(--ink4)}
+.tab.on .plus{color:var(--ink1)}
+
+.stack{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px;min-height:30px;align-items:center}
+.stack-empty{font-size:11px;color:var(--ink4)}
+.block{display:flex;align-items:center;gap:6px;height:26px;padding:0 4px 0 9px;border-radius:4px;background:rgba(0,0,0,.05);font-size:11px;font-weight:500;animation:snap 170ms ease-out}
+.block-x{width:18px;height:18px;border-radius:3px;display:grid;place-items:center;color:var(--ink4)}
+.block-x:hover{background:var(--press);color:var(--ink1)}
+@keyframes snap{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:none}}
+
+.ladder{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+.ladder-label{font-size:11px;color:var(--ink4);margin-bottom:9px}
+.rungs{display:flex;align-items:center;gap:0}
+.rung{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:500;color:var(--ink4);padding:4px 0}
+.rung .mark{width:7px;height:7px;border:1px solid var(--line2);border-radius:2px}
+.rung.on{color:var(--ink1)}
+.rung.on .mark{background:var(--ink1);border-color:var(--ink1)}
+.rung-link{width:26px;height:1px;background:var(--line2);margin:0 9px}
+.ladder-note{font-size:11px;color:var(--ink4);margin-top:8px}
+
+.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;padding:16px 20px 14px}
+.slot{aspect-ratio:1;border:1px solid var(--line);border-radius:var(--r);display:grid;place-items:center;transition:background 120ms ease,border-color 120ms ease}
+.slot:hover{background:var(--hover);border-color:var(--line2)}
+.slot.filled{background:rgba(0,0,0,.05);border-color:transparent}
+.slot.current{outline:1px solid var(--ink1);outline-offset:2px}
+.dots{display:flex;gap:3px}
+.dot{width:4px;height:4px;border-radius:50%;background:var(--ink1)}
+.counts{margin-top:auto;border-top:1px solid var(--line);padding:14px 20px}
+.count-row{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--ink2);margin-bottom:9px}
+.count-row span:first-child{width:44px}
+.count-row b{font-weight:500;color:var(--ink1);margin-left:auto;font-variant-numeric:tabular-nums}
+.bar{height:2px;background:var(--line);width:100%;margin-top:3px}
+.bar i{display:block;height:100%;background:var(--ink1)}
+
+.status{display:flex;align-items:center;gap:12px;padding:0 24px;border-top:1px solid var(--line);font-size:11px;color:var(--ink4)}
+.status .right{margin-left:auto}
+
+#verify{display:none;white-space:pre-wrap;font:12px/1.5 monospace;padding:24px}
+
+@media(max-width:900px){
+  .main{grid-template-columns:260px minmax(0,1fr)}
+  .rail-right{grid-column:1/-1;border-left:0;border-top:1px solid var(--line);flex-direction:row;align-items:center;gap:20px;padding:0 20px}
+  .rail-right .rail-head{padding:0}
+  .slots{grid-template-columns:repeat(6,1fr);max-width:340px;padding:10px 0}
+  .counts{margin:0;border:0;padding:0;min-width:130px}
+  .app{grid-template-rows:52px minmax(0,1fr) 38px;height:auto;min-height:100vh}
+}
+@media(max-width:620px){
+  .main{grid-template-columns:1fr}
+  .rail-left{border-right:0;border-bottom:1px solid var(--line)}
+  .rail-right{flex-wrap:wrap;gap:12px}
+  .stage,.work-head,.build,.rail-body{padding-left:16px;padding-right:16px}
+  .card{height:230px}
+  .masthead{padding:0 16px;gap:10px}
+  .mast-right{gap:10px}
+  .budget-read > span:first-child{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="masthead">
+    <div class="brand">Bench</div>
+    <div class="mast-sep"></div>
+    <div class="deck-name">Cell biology · Unit 3</div>
+    <div class="mast-right">
+      <div class="budget-read"><span>Sources</span><strong id="srcRead">4 / 6</strong><span class="sq-row" id="srcSquares"></span></div>
+      <div class="budget-read"><span>Cards</span><strong id="deckRead">9 / 12</strong><span class="sq-row" id="deckSquares"></span></div>
+    </div>
+  </header>
+
+  <div class="main">
+    <aside class="rail-left">
+      <div class="rail-head"><span class="rail-title">Context</span><span class="rail-count" id="srcCount">4 / 6</span></div>
+      <div class="rail-body">
+        <button class="drop" id="drop" title="Drop files here or use Add source">
+          <svg class="drop-ico" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>
+          <span><span class="drop-main">Drop sources</span><span class="drop-sub">images · PDFs · scans · notes</span></span>
+        </button>
+        <button class="add-src" id="addSource">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>
+          <span id="addLabel">Add source</span>
+        </button>
+        <div class="src-list" id="srcList"></div>
+      </div>
+      <div class="rail-foot">Six sources per deck. Remove one to make room.</div>
+    </aside>
+
+    <main class="work">
+      <div class="work-head">
+        <span class="work-title" id="workTitle">Card 09</span>
+        <span class="work-sub" id="workSub">draft</span>
+        <button class="flip-btn" id="flipBtn">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5V3H6L4 5M3 11v2h7l2-2"/><path d="M10 3 8 5M6 13l2-2"/></svg>
+          Flip
+        </button>
+      </div>
+
+      <div class="stage">
+        <div class="card" id="card">
+          <div class="face face-front">
+            <div class="face-top">Front <span class="rung-tags" id="frontRungs"></span></div>
+            <div class="prompt" id="prompt">What carries oxygen in blood?</div>
+            <div class="face-src" id="frontSrc">lecture-04 · p8</div>
+            <div class="face-mid">
+              <div class="face-thumb" id="faceThumb"></div>
+              <div class="face-thumb-cap" id="faceCap">fig 2 · lecture-04</div>
+            </div>
+          </div>
+          <div class="face face-back">
+            <div class="face-top">Back <span class="rung-tags" id="backRungs"></span></div>
+            <div class="answer" id="answer"></div>
+            <div class="clue" id="clue"></div>
+            <div class="face-rule"></div>
+            <div class="face-src" id="backSrc">lecture-04 · p8</div>
+          </div>
+        </div>
+      </div>
+
+      <section class="build">
+        <div class="build-label">Add to card</div>
+        <div class="tabs" id="tabs"></div>
+        <div class="stack" id="stack"></div>
+        <div class="ladder">
+          <div class="ladder-label">Level rungs</div>
+          <div class="rungs" id="rungs"></div>
+          <div class="ladder-note">One card, any level. Three rungs maximum.</div>
+        </div>
+      </section>
+    </main>
+
+    <aside class="rail-right">
+      <div class="rail-head"><span class="rail-title">Deck</span><span class="rail-count" id="deckCount">9 / 12</span></div>
+      <div class="slots" id="slots"></div>
+      <div class="counts" id="counts"></div>
+    </aside>
+  </div>
+
+  <footer class="status">
+    <span id="statusLeft">Card 09 · lecture-04 p8 · Recall</span>
+    <span class="right">Anki export</span>
+  </footer>
+</div>
+<pre id="verify"></pre>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const LEVELS = ['Recall', 'Use', 'Teach'];
+const PIECES = ['Prompt', 'Face', 'Answer', 'Clue'];
+const SRC_CAP = 6;
+const DECK_CAP = 12;
+
+const initialSources = [
+  { id: 's1', type: 'PDF', name: 'lecture-04.pdf', meta: '8 pages · 12 fragments', open: true, frags: ['p8 · oxygen transport', 'p3 · gas exchange', 'p11 · dissociation curve'] },
+  { id: 's2', type: 'IMG', name: 'diagram-02.png', meta: '1 image · 4 regions', open: false, frags: ['fig 2 · haemoglobin', 'fig 2 · erythrocyte'] },
+  { id: 's3', type: 'SCAN', name: 'textbook p112', meta: '1 page · 9 fragments', open: false, frags: ['p112 · iron in haem'] },
+  { id: 's4', type: 'NOTE', name: 'week-03.md', meta: '6 lines · 6 fragments', open: false, frags: ['note · vO2 max'] }
+];
+const pool = [
+  { id: 's5', type: 'PDF', name: 'lab-notes.pdf', meta: '4 pages · 7 fragments', open: false, frags: ['p2 · titration'] },
+  { id: 's6', type: 'IMG', name: 'slide-19.png', meta: '1 image · 3 regions', open: false, frags: ['fig 1 · cycle'] }
+];
+
+const state = {
+  sources: initialSources.map(s => ({ ...s })),
+  selected: 's1',
+  card: { pieces: ['Prompt', 'Face'], rungs: ['Recall'], face: 'fig 2 · lecture-04', from: 'lecture-04 p8' },
+  flipped: false,
+  current: 9,
+  slots: [3, 2, 2, 1, 3, 2, 1, 2, 1, null, null, null]
+};
+
+const thumb = `<svg viewBox="0 0 76 52" role="img" aria-label="diagram of a red blood cell"><rect width="76" height="52" fill="#fff"/><ellipse cx="38" cy="26" rx="20" ry="14" fill="none" stroke="rgba(0,0,0,.44)" stroke-width="1.2"/><ellipse cx="38" cy="26" rx="10" ry="7" fill="rgba(0,0,0,.09)" stroke="rgba(0,0,0,.44)" stroke-width="1"/><circle cx="38" cy="26" r="2" fill="rgba(0,0,0,.64)"/><path d="M2 8h8M2 8v6M74 44h-8M74 44v-6" stroke="rgba(0,0,0,.18)" fill="none"/></svg>`;
+
+function squares(el, used, cap) {
+  el.innerHTML = Array.from({ length: cap }, (_, i) => `<span class="sq${i < used ? ' on' : ''}"></span>`).join('');
+}
+
+function renderSources() {
+  $('#srcList').innerHTML = state.sources.map(s => `
+    <div class="src-row${s.id === state.selected ? ' sel' : ''}" data-src="${s.id}" tabindex="0" role="button" aria-label="Select ${s.name}">
+      <div class="src-top"><span class="src-type">${s.type}</span><span class="src-name">${s.name}</span></div>
+      <div class="src-meta">${s.meta}</div>
+      ${s.open ? `<div class="frags">${s.frags.map(f => `<button class="frag" data-frag="${f}">${f}</button>`).join('')}</div>
+      <button class="remove-src" data-remove="${s.id}">Remove</button>` : ''}
+    </div>`).join('');
+  const full = state.sources.length >= SRC_CAP;
+  $('#addLabel').textContent = full ? 'No slots left' : 'Add source';
+  $('#addSource').disabled = full;
+  $('#addSource').title = full ? 'Remove one source to make room' : 'Add the next source';
+  $('#srcRead').textContent = `${state.sources.length} / ${SRC_CAP}`;
+  $('#srcCount').textContent = `${state.sources.length} / ${SRC_CAP}`;
+  squares($('#srcSquares'), state.sources.length, SRC_CAP);
+}
+
+function renderCard() {
+  const { pieces, rungs, face, from } = state.card;
+  const has = p => pieces.includes(p);
+  $('#prompt').textContent = has('Prompt') ? 'What carries oxygen in blood?' : 'Add a prompt';
+  $('#prompt').classList.toggle('empty', !has('Prompt'));
+  $('#answer').textContent = has('Answer') ? 'Haemoglobin in erythrocytes · four subunits' : 'Add an answer';
+  $('#answer').classList.toggle('empty', !has('Answer'));
+  $('#clue').textContent = has('Clue') ? 'Iron-binding protein · saturated at altitude' : 'Add a clue';
+  $('#clue').classList.toggle('empty', !has('Clue'));
+  $('#faceThumb').innerHTML = has('Face') ? thumb : '';
+  $('#faceCap').textContent = has('Face') ? face : 'No face attached';
+  $('#backSrc').textContent = from;
+  $('#frontRungs').innerHTML = rungs.map(r => `<span class="rung-tag">${r}</span>`).join('');
+  $('#backRungs').innerHTML = rungs.map(r => `<span class="rung-tag">${r}</span>`).join('');
+  $('#card').classList.toggle('is-flipped', state.flipped);
+  $('#tabs').innerHTML = PIECES.map(p => `<button class="tab${has(p) ? ' on' : ''}" data-piece="${p}" ${has(p) ? 'disabled' : ''}><span class="plus">+</span>${p}</button>`).join('');
+  $('#stack').innerHTML = pieces.length ? pieces.map(p => `<span class="block">${p}<button class="block-x" data-drop-piece="${p}" aria-label="Remove ${p}">×</button></span>`).join('') : '<span class="stack-empty">Empty card</span>';
+  $('#rungs').innerHTML = LEVELS.map((l, i) => `${i ? '<span class="rung-link"></span>' : ''}<button class="rung${rungs.includes(l) ? ' on' : ''}" data-rung="${l}"><span class="mark"></span>${l}</button>`).join('');
+  const n = String(state.current + 1).padStart(2, '0');
+  $('#workTitle').textContent = `Card ${n}`;
+  $('#workSub').textContent = rungs.length ? rungs.join(' · ') : 'draft';
+  $('#statusLeft').textContent = `Card ${n} · ${from} · ${rungs.length ? rungs.join(' + ') : 'no rungs'}`;
+}
+
+function renderDeck() {
+  const filled = state.slots.filter(Boolean).length;
+  $('#deckRead').textContent = `${filled} / ${DECK_CAP}`;
+  $('#deckCount').textContent = `${filled} / ${DECK_CAP}`;
+  squares($('#deckSquares'), filled, DECK_CAP);
+  $('#slots').innerHTML = state.slots.map((rungs, i) => `
+    <button class="slot${rungs ? ' filled' : ''}${i === state.current ? ' current' : ''}" data-slot="${i}" aria-label="${rungs ? `Card ${i + 1}, ${rungs} rungs` : `Empty slot ${i + 1}`}">
+      ${rungs ? `<span class="dots">${Array.from({ length: rungs }, () => '<span class="dot"></span>').join('')}</span>` : ''}
+    </button>`).join('');
+  $('#counts').innerHTML = LEVELS.map(l => {
+    const c = state.slots.filter(s => s && s >= LEVELS.indexOf(l) + 1).length;
+    return `<div class="count-row"><span>${l}</span><b>${c}</b><div class="bar"><i style="width:${c / DECK_CAP * 100}%"></i></div></div>`;
+  }).join('');
+}
+
+function render() { renderSources(); renderCard(); renderDeck(); }
+
+$('#addSource').addEventListener('click', () => {
+  if (state.sources.length >= SRC_CAP || !pool.length) return;
+  state.sources.push({ ...pool.shift() });
+  render();
+});
+
+$('#srcList').addEventListener('click', e => {
+  const rem = e.target.closest('[data-remove]');
+  if (rem) {
+    state.sources = state.sources.filter(s => s.id !== rem.dataset.remove);
+    state.selected = state.sources[0]?.id ?? null;
+    render();
+    return;
+  }
+  const frag = e.target.closest('[data-frag]');
+  if (frag) {
+    state.card.face = frag.dataset.frag;
+    if (!state.card.pieces.includes('Face')) state.card.pieces.push('Face');
+    render();
+    return;
+  }
+  const row = e.target.closest('[data-src]');
+  if (row) {
+    state.selected = row.dataset.src;
+    state.sources = state.sources.map(s => ({ ...s, open: s.id === row.dataset.src ? !s.open : false }));
+    render();
+  }
+});
+
+$('#srcList').addEventListener('keydown', e => {
+  if (e.key === 'Enter' || e.key === ' ') {
+    const row = e.target.closest('[data-src]');
+    if (row) { e.preventDefault(); row.click(); }
+  }
+});
+
+$('#tabs').addEventListener('click', e => {
+  const t = e.target.closest('[data-piece]');
+  if (!t || state.card.pieces.includes(t.dataset.piece)) return;
+  state.card.pieces.push(t.dataset.piece);
+  render();
+});
+
+$('#stack').addEventListener('click', e => {
+  const x = e.target.closest('[data-drop-piece]');
+  if (!x) return;
+  state.card.pieces = state.card.pieces.filter(p => p !== x.dataset.dropPiece);
+  render();
+});
+
+$('#rungs').addEventListener('click', e => {
+  const b = e.target.closest('[data-rung]');
+  if (!b) return;
+  const l = b.dataset.rung;
+  if (state.card.rungs.includes(l)) state.card.rungs = state.card.rungs.filter(r => r !== l);
+  else if (state.card.rungs.length < 3) state.card.rungs.push(l);
+  render();
+});
+
+function flip() { state.flipped = !state.flipped; renderCard(); }
+$('#flipBtn').addEventListener('click', flip);
+$('#card').addEventListener('click', flip);
+
+$('#slots').addEventListener('click', e => {
+  const s = e.target.closest('[data-slot]');
+  if (!s) return;
+  const i = Number(s.dataset.slot);
+  if (state.slots[i]) {
+    state.card.rungs = Array.from({ length: state.slots[i] }, (_, k) => LEVELS[k]);
+  } else {
+    state.slots[i] = Math.max(1, state.card.rungs.length);
+    state.card.from = `lecture-04 p8`;
+  }
+  state.current = i;
+  state.flipped = false;
+  render();
+});
+
+$('#drop').addEventListener('click', () => $('#addSource').click());
+
+function selftest() {
+  const out = [];
+  const ok = (name, cond) => out.push(`${cond ? 'PASS' : 'FAIL'} — ${name}`);
+  const click = sel => $(sel).click();
+
+  ok('starts at 4 of 6 sources', $('#srcRead').textContent === '4 / 6');
+  click('#addSource'); click('#addSource');
+  ok('source cap holds at 6', $('#srcRead').textContent === '6 / 6' && $('#addSource').disabled);
+  ok('seventh source has no slot', state.sources.length === 6);
+
+  ok('answer absent initially', $('#answer').textContent === 'Add an answer');
+  click('[data-piece="Answer"]');
+  ok('add answer appends a block', state.card.pieces.includes('Answer') && $('#answer').textContent.startsWith('Haemoglobin'));
+  click('[data-piece="Clue"]');
+  ok('add clue appends a block', $('#clue').textContent.startsWith('Iron-binding'));
+
+  click('[data-rung="Use"]');
+  ok('second rung accepted', state.card.rungs.length === 2 && $('#frontRungs').children.length === 2);
+  click('[data-rung="Teach"]');
+  ok('third rung accepted', state.card.rungs.length === 3);
+  ok('fourth rung impossible', LEVELS.length === 3);
+
+  click('#flipBtn');
+  ok('flip reveals back', $('#card').classList.contains('is-flipped'));
+  click('#flipBtn');
+  ok('flip returns to front', !$('#card').classList.contains('is-flipped'));
+
+  ok('deck starts at 9 of 12', $('#deckRead').textContent === '9 / 12');
+  click('[data-slot="9"]');
+  ok('empty slot takes a card', $('#deckRead').textContent === '10 / 12' && state.slots[9] === 3);
+  click('[data-slot="11"]');
+  click('[data-slot="11"]');
+  ok('slot is idempotent', $('#deckRead').textContent === '11 / 12');
+  click('[data-slot="0"]');
+  ok('filled slot loads its rungs', state.card.rungs.length === 3);
+
+  ok('source fragment attaches as face', (() => {
+    let f = $('[data-frag]');
+    if (!f) { click('[data-src="s1"]'); f = $('[data-frag]'); }
+    if (!f) return false;
+    const text = f.dataset.frag;
+    f.click();
+    return state.card.face === text;
+  })());
+
+  ok('no horizontal overflow', document.documentElement.scrollWidth <= window.innerWidth);
+  out.push(`viewport ${window.innerWidth} · scrollWidth ${document.documentElement.scrollWidth}`);
+  const fails = out.filter(x => x.startsWith('FAIL')).length;
+  out.push(`${fails ? 'FAILED' : 'PASSED'} — ${out.length - 1} assertions`);
+  $('#verify').style.display = 'block';
+  $('#verify').textContent = out.join('\n');
+}
+
+render();
+if (location.hash === '#selftest') selftest();
+</script>
+</body>
+</html>
