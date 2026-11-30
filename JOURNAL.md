@@ -22,3 +22,12 @@
   deterministic provider without touching the model or the surface.
 - Production folders are not created yet. A fresh structure yes is needed for
   new top-level folders, per the structure gate.
+- Built the zero-dependency core: `src/shape.ts`, `src/db.ts`, `src/generate.ts`,
+  `src/http.ts` and `test/engine.test.ts`. Node 24 built-in `node:sqlite`,
+  native TypeScript stripping and `node:http`; `@types/node` is dev-only.
+- `npm test`: 10 pass, 0 fail. `npm run typecheck`: clean with strict mode.
+  HTTP smoke test passed against the running server; port 4123 confirmed free
+  after shutdown.
+- Owner then named the target stack: Drizzle, Turso/libSQL, Turborepo and a
+  Hono API, plus another mockup. This zero-dependency core is committed as the
+  working checkpoint before that migration.
