@@ -31,3 +31,21 @@
 - Owner then named the target stack: Drizzle, Turso/libSQL, Turborepo and a
   Hono API, plus another mockup. This zero-dependency core is committed as the
   working checkpoint before that migration.
+- Owner named the engine target stack: Drizzle, Turso/libSQL, Turborepo and a
+  Hono API, plus a second mockup on the way.
+- Migrated the zero-dependency core into a pnpm + Turborepo monorepo:
+  packages/core, packages/db (Drizzle + libSQL + generated migration), apps/api
+  (Hono), apps/web (static mock server). Root scripts now expose dev:api and
+  dev:web as one-word surfaces alongside dev, build, test, typecheck and
+  db:generate.
+- Final verification on the new stack: `pnpm typecheck` clean, `pnpm test` green
+  (11 tests across core, db and api, zero failures).
+- API smoke test on the new stack: start via `pnpm --filter @bench/api start`,
+  `GET /health` returned 200, shutdown, port 4123 released.
+- Web mock server smoke test via `pnpm dev:web`: served `GET /` on 4124 with 200,
+  shutdown, port released.
+- Second mock written: `docs/mocks/2026-11-30-shape-first-focus/` with mock at
+  `apps/web/index.html`, design.md, shot.png and mobile.png. Self-test passed on
+  the shape bar, voice, fragment, reveal, rung and budget assertions.
+- First pass found character budget inputs at 30px clipping typed values; widened
+  to 38px and recaptured both screenshots.

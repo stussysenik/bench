@@ -1,14 +1,21 @@
 {
-  "name": "bench-engine",
-  "version": "0.1.0",
+  "name": "bench",
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node --watch src/http.ts",
-    "test": "node --test test/*.test.ts",
-    "typecheck": "tsc --noEmit"
+    "dev": "turbo run dev",
+    "dev:api": "turbo run dev --filter=@bench/api",
+    "dev:web": "turbo run dev --filter=@bench/web",
+    "build": "turbo run build",
+    "test": "turbo run test",
+    "typecheck": "turbo run typecheck",
+    "db:generate": "pnpm --filter @bench/db db:generate"
   },
   "devDependencies": {
-    "@types/node": "^24.0.0"
-  }
+    "@types/node": "^24.0.0",
+    "tsx": "^4.23.15",
+    "turbo": "^2.11.13",
+    "typescript": "^5.9.3"
+  },
+  "packageManager": "pnpm@10.33.0"
 }

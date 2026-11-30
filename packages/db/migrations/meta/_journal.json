@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1796054287675,
+      "tag": "0000_minor_eternals",
+      "breakpoints": true
+    }
+  ]
+}

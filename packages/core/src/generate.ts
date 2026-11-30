@@ -1,36 +1,18 @@
 import { validateCard, ShapeError, type Shape } from './shape.ts';
-import {
-  getShape,
-  getSource,
-  insertCard,
-  insertGeneration,
-  listFragments,
-  type Card,
-  type Db,
-  type Fragment,
-  type Generation,
-  type Source
-} from './db.ts';
-
-export interface Draft {
-  fields: Record<string, string>;
-  rungs: string[];
-  fragmentId: string;
-}
-
-export interface GenerateInput {
-  shape: Shape;
-  items: Array<{ fragment: Fragment; source: Source }>;
-}
-
-export interface Provider {
-  name: string;
-  produce(input: GenerateInput): Draft[];
-}
+import type {
+  Card,
+  Draft,
+  Fragment,
+  GenerateInput,
+  Generation,
+  Provider,
+  Repo,
+  Source
+} from './types.ts';
 
 export const localProvider: Provider = {
   name: 'local',
-  produce({ shape, items }) {
+  produce({ shape, items }: GenerateInput): Draft[] {
     return items.map(({ fragment, source }) => {
       const region = fragment.region || `fragment ${fragment.ord + 1}`;
       const prompt = shape.voice === 'question'
@@ -74,19 +56,21 @@ export interface GenerateResult {
   rejected: number;
 }
 
-export function generate(db: Db, input: {
+export async function generate(repo: Repo, input: {
   shapeId: string;
   sourceId?: string;
   provider?: string;
-}): GenerateResult {
-  const shape = getShape(db, input.shapeId);
+}): Promise<GenerateResult> {
+  const shape = await repo.getShape(input.shapeId);
   if (!shape) throw new Error('shape does not exist');
   const provider = getProvider(input.provider ?? 'local');
 
-  const items = listFragments(db, input.sourceId).flatMap(fragment => {
-    const source = getSource(db, fragment.sourceId);
-    return source ? [{ fragment, source }] : [];
-  });
+  const fragments = await repo.listFragments(input.sourceId);
+  const linked = await Promise.all(fragments.map(async (fragment: Fragment) => {
+    const source: Source | null = await repo.getSource(fragment.sourceId);
+    return source ? { fragment, source } : null;
+  }));
+  const items = linked.filter((item): item is { fragment: Fragment; source: Source } => item !== null);
   const drafts = provider.produce({ shape, items });
 
   const cards: Card[] = [];
@@ -101,7 +85,7 @@ export function generate(db: Db, input: {
       }
       throw error;
     }
-    cards.push(insertCard(db, {
+    cards.push(await repo.insertCard({
       shapeId: shape.id,
       fields: draft.fields,
       rungs: draft.rungs,
@@ -110,7 +94,7 @@ export function generate(db: Db, input: {
     }));
   }
 
-  const generation = insertGeneration(db, {
+  const generation = await repo.insertGeneration({
     shapeId: shape.id,
     provider: provider.name,
     status: cards.length > 0 ? 'complete' : 'empty',
